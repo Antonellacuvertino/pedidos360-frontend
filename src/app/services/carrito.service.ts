@@ -8,6 +8,7 @@ export interface ItemCarrito {
 }
 
 export interface ComprobantePedido {
+  medio?: 'webpay';
   fecha: string;
   cliente: string;
   lineas: {

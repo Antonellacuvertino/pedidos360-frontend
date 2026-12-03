@@ -169,6 +169,19 @@ label small {
   line-height: 1.4;
 }
 
+.metodos {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.metodos legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.metodos label { display: flex; align-items: center; gap: 8px; }
+.metodos input { width: auto; margin: 0; accent-color: #166952; }
+
 select,
 input {
   width: 100%;

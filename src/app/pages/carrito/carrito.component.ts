@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideMinus,
   LucidePlus,
@@ -14,6 +14,7 @@ import {
 import { CarritoService, ComprobantePedido, ItemCarrito } from '../../services/carrito.service';
 import { Cliente, NuevoPedido, Pedidos360ApiService } from '../../services/pedidos360-api.service';
 import { ProductImageComponent } from '../../shared/product-image.component';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-carrito',
@@ -40,18 +41,23 @@ export class CarritoComponent implements OnInit {
   bloqueo: { hasta: Date | null } | null = null;
   mensaje = '';
   enviando = false;
+  readonly webpayEnabled = environment.production;
+  private readonly checkoutKey = 'pedidos360_webpay_checkout';
   comprobante: ComprobantePedido | null = null;
   private readonly destroyRef = inject(DestroyRef);
 
   form = this.fb.nonNullable.group({
     clienteId: [0, [Validators.required, Validators.min(1)]],
-    tarjetaPrueba: ['', [Validators.required, Validators.pattern(/^0000 ?0000 ?0000 ?000[1-9]$/)]]
+    tarjetaPrueba: ['', [Validators.required, Validators.pattern(/^0000 ?0000 ?0000 ?000[1-9]$/)]],
+    metodo: this.fb.nonNullable.control<'simulado' | 'webpay'>('simulado')
   });
 
   constructor(
     private readonly carrito: CarritoService,
     private readonly api: Pedidos360ApiService,
-    private readonly fb: FormBuilder
+    private readonly fb: FormBuilder,
+    private readonly route: ActivatedRoute,
+    private readonly router: Router
   ) {}
 
   ngOnInit(): void {
@@ -72,6 +78,15 @@ export class CarritoComponent implements OnInit {
         this.error = 'No fue posible cargar clientes para completar el pedido.';
       }
     });
+    const ref = this.route.snapshot.queryParamMap.get('webpay');
+    if (ref) this.recibirWebpay(ref);
+  }
+
+  get esWebpay(): boolean { return this.form.controls.metodo.value === 'webpay'; }
+
+  get puedePagar(): boolean {
+    return this.items.length > 0 && this.form.controls.clienteId.valid &&
+      (this.esWebpay ? this.webpayEnabled : this.form.controls.tarjetaPrueba.valid);
   }
 
   aumentar(item: ItemCarrito): void {
@@ -91,7 +106,7 @@ export class CarritoComponent implements OnInit {
   }
 
   confirmarPedido(): void {
-    if (this.enviando || this.items.length === 0 || this.form.invalid) {
+    if (this.enviando || !this.puedePagar) {
       return;
     }
 
@@ -123,6 +138,11 @@ export class CarritoComponent implements OnInit {
     this.mensaje = '';
     this.comprobante = null;
 
+    if (this.esWebpay) {
+      this.iniciarWebpay(clienteId);
+      return;
+    }
+
     this.api.crearCompra(requests, tarjetaPrueba.replace(/ /g, '')).subscribe({
       next: (respuestas) => {
         this.comprobante = {
@@ -151,6 +171,65 @@ export class CarritoComponent implements OnInit {
             : 'No pudimos confirmar el pago. Revisa tus pedidos antes de reintentar.';
         }
         this.enviando = false;
+      }
+    });
+  }
+
+  private iniciarWebpay(clienteId: number): void {
+    const items = this.items.map(item => ({ productoId: item.producto.id, cantidad: item.cantidad }));
+    this.api.iniciarWebpay(clienteId, items).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ id, url, token }) => {
+        if (url !== 'https://webpay3gint.transbank.cl/webpayserver/initTransaction' || !/^[a-f\d]{64}$/i.test(token)) {
+          this.error = 'No se pudo abrir el formulario oficial de Webpay.';
+          this.enviando = false;
+          return;
+        }
+        sessionStorage.setItem(this.checkoutKey, id);
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'token_ws';
+        input.value = token;
+        form.append(input);
+        document.body.append(form);
+        form.submit();
+      },
+      error: () => {
+        this.error = 'No se pudo iniciar Webpay de prueba. Revisa el carrito o intenta nuevamente.';
+        this.enviando = false;
+      }
+    });
+  }
+
+  private recibirWebpay(ref: string): void {
+    if (!/^[a-f\d-]{36}$/i.test(ref)) {
+      this.error = 'Webpay no devolvió una referencia. No se confirmó el pedido.';
+      return;
+    }
+    this.enviando = true;
+    this.api.estadoWebpay(ref).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ estado, comprobante }) => {
+        this.enviando = false;
+        if (estado === 'PEDIDO_RECIBIDO' && comprobante) {
+          this.comprobante = { ...comprobante, medio: 'webpay' };
+          this.carrito.guardarComprobante(this.comprobante);
+          if (sessionStorage.getItem(this.checkoutKey) === ref) this.carrito.limpiar();
+          this.mensaje = 'Webpay de prueba aprobado. Tu pedido fue recibido.';
+        } else {
+          this.error = ['AUTORIZADO', 'PUBLICANDO_PEDIDO', 'PAGO_CONFIRMADO_PEDIDO_PENDIENTE'].includes(estado)
+            ? 'Webpay aprobó la prueba, pero el pedido aún no está confirmado. Revisa el estado antes de volver a pagar.'
+            : 'No se confirmó el pago de prueba. Tus productos siguen en el carrito.';
+        }
+        if (['PEDIDO_RECIBIDO', 'ANULADO', 'RECHAZADO'].includes(estado)) {
+          if (sessionStorage.getItem(this.checkoutKey) === ref) sessionStorage.removeItem(this.checkoutKey);
+          void this.router.navigate([], { relativeTo: this.route, queryParams: { webpay: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        }
+      },
+      error: () => {
+        this.enviando = false;
+        this.error = 'No pudimos comprobar el resultado de Webpay. No repitas el pago hasta revisar su estado.';
       }
     });
   }

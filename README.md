@@ -2,7 +2,9 @@
 
 Aplicación Angular para consultar productos, agregar artículos al carrito y simular el pago. En Analítica mostramos la actividad y las sugerencias que devuelve el backend.
 
-- [Aplicación en AWS](https://100-52-32-209.sslip.io)
+- [Gateway del frontend](https://tth2b9rzhi.execute-api.us-east-1.amazonaws.com)
+- [Gateway del backend, prueba pública](https://l9xrwlo874.execute-api.us-east-1.amazonaws.com/api/v1/public)
+- En el carrito, **Webpay de prueba** abre el formulario oficial de Transbank sin cobro real. **Pago simulado** conserva la prueba antifraude del proyecto.
 - [Backend](https://github.com/Antonellacuvertino/pedidos360-backend)
 - [Informe EP6](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/INFORME_EP6.md)
 - [Guía de presentación y Postman](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/PRESENTACION_EP6.md)

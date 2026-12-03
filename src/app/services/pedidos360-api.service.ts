@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import type { ComprobantePedido } from './carrito.service';
 
 export interface Producto {
   id: number;
@@ -42,6 +43,19 @@ export interface PedidoAceptado {
   eventoId: string;
   estado: string;
   mensaje: string;
+}
+
+export interface InicioWebpay {
+  id: string;
+  url: string;
+  token: string;
+}
+
+export interface EstadoWebpay {
+  estado: string;
+  orden: string;
+  monto: number;
+  comprobante: ComprobantePedido | null;
 }
 
 export interface NuevoProducto {
@@ -152,5 +166,13 @@ export class Pedidos360ApiService {
 
   crearCompra(items: NuevoPedido[], tarjetaPrueba: string): Observable<PedidoAceptado[]> {
     return this.http.post<PedidoAceptado[]>(`${this.apiUrl}/pedidos/lote`, { items, tarjetaPrueba });
+  }
+
+  iniciarWebpay(clienteId: number, items: { productoId: number; cantidad: number }[]): Observable<InicioWebpay> {
+    return this.http.post<InicioWebpay>(`${this.apiUrl}/pedidos/webpay`, { clienteId, items });
+  }
+
+  estadoWebpay(id: string): Observable<EstadoWebpay> {
+    return this.http.get<EstadoWebpay>(`${this.apiUrl}/pedidos/webpay/estado`, { params: { id } });
   }
 }
