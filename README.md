@@ -1,27 +1,31 @@
-# Pedidos360 · Frontend EP6
+# Pedidos360 | Frontend EP6
 
-Aplicación Angular para consultar productos, agregar artículos al carrito y simular el pago. En Analítica mostramos la actividad y las sugerencias que devuelve el backend.
+Aplicación Angular de una tienda de prueba. Microsoft Entra gestiona el inicio de sesión; las consultas y las compras pasan por el API Gateway del backend.
 
-- [Gateway del frontend](https://tth2b9rzhi.execute-api.us-east-1.amazonaws.com)
-- [Gateway del backend, prueba pública](https://l9xrwlo874.execute-api.us-east-1.amazonaws.com/api/v1/public)
-- En el carrito, **Webpay de prueba** abre el formulario oficial de Transbank sin cobro real. **Pago simulado** conserva la prueba antifraude del proyecto.
-- El dashboard muestra pedidos recientes, monto registrado y productos con stock. El historial de la cuenta se obtiene desde la API; en **Mi cuenta → Acceso y pruebas de API** se mantienen las pruebas con el token.
-- [Backend](https://github.com/Antonellacuvertino/pedidos360-backend)
-- [Informe EP6](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/INFORME_EP6.md)
-- [Guía de presentación y Postman](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/PRESENTACION_EP6.md)
+**Entrega:** [Abrir la aplicación en AWS](https://tth2b9rzhi.execute-api.us-east-1.amazonaws.com) · [Repositorio backend](https://github.com/Antonellacuvertino/pedidos360-backend) · [Guía de presentación](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/PRESENTACION_EP6.md)
 
 ## Recorrido
 
 1. Inicia sesión con Microsoft y abre **Productos**.
-2. Agrega un artículo. **Para ti** aparece debajo del catálogo cuando llega una sugerencia.
-3. En **Carrito**, usa `0000 0000 0000 0001` para probar una aprobación y ver el comprobante. Con `0000 0000 0000 0002` puedes ensayar rechazos sin perder el carrito.
-4. La demo bloquea esa tarjeta durante 60 segundos al tercer intento en menos de 10 segundos. No hay cobro real y no se aceptan tarjetas reales.
+2. Agrega un artículo. **Para ti** aparece debajo del catálogo cuando Analítica devuelve una sugerencia.
+3. En **Carrito**, elige **Pago simulado** o **Webpay de prueba**. Para aprobar en el simulador usa `0000 0000 0000 0001`. Con la tarjeta `0000 0000 0000 0002`, tres intentos dentro de diez segundos permiten demostrar el bloqueo sin vaciar el carrito.
+4. Después del comprobante, revisa **Mi cuenta → Mis pedidos**. El dashboard resume los movimientos recientes. El token y las pruebas HTTP están en **Acceso y pruebas de API**.
 
-## Configuración
+No hay cobros reales. Usa solo tarjetas ficticias y no compartas el token.
 
-MSAL inicia sesión con Microsoft Entra y adjunta el access token a las solicitudes a la API. [environment.prod.ts](src/environments/environment.prod.ts) define el Gateway y la URI de retorno. El [Dockerfile](Dockerfile) compila Angular y [Caddy](Caddyfile) sirve los archivos por HTTPS en EC2.
+## Estructura
 
-Para compilar con Node.js 22:
+| Ruta | Contenido |
+| --- | --- |
+| [`src/app/pages/`](src/app/pages/) | Dashboard, Productos, Carrito, Mi cuenta y Streaming. |
+| [`src/app/services/`](src/app/services/) | Cliente HTTP y estado del carrito. |
+| [`app.routes.ts`](src/app/app.routes.ts) y [`app.config.ts`](src/app/app.config.ts) | Rutas protegidas y configuración de MSAL. |
+| [`environment.prod.ts`](src/environments/environment.prod.ts) | Gateway del backend y URI de retorno a la SPA. |
+| [`Dockerfile`](Dockerfile) y [`Caddyfile`](Caddyfile) | Compilación y entrega del frontend por HTTPS desde EC2. |
+
+## Compilar
+
+Con Node.js 22:
 
 ```bash
 npm ci
