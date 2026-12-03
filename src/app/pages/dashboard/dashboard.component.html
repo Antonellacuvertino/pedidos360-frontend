@@ -1,104 +1,34 @@
 <main class="dashboard" [attr.aria-busy]="cargando">
   <header class="page-header">
-    <div>
-      <span class="section-label">Pedidos360</span>
-      <h1>Dashboard</h1>
-      <p>Resumen de ventas y pedidos</p>
-    </div>
-    <button type="button" class="ghost" [disabled]="cargando" (click)="cargarDatos()" title="Actualizar datos" aria-label="Actualizar datos">
-      <svg lucideRefreshCw size="18"></svg>
+    <div><span>Mi actividad</span><h1>Resumen de compra</h1></div>
+    <button type="button" [disabled]="cargando" (click)="cargarDatos()" aria-label="Actualizar resumen" title="Actualizar resumen">
+      <svg lucideRefreshCw size="19" aria-hidden="true"></svg>
     </button>
   </header>
-
-  <section class="metrics" *ngIf="resumen">
-    <article>
-      <svg lucideShoppingCart size="22"></svg>
-      <span>Pedidos</span>
-      <strong>{{ resumen.totalPedidos }}</strong>
-    </article>
-    <article>
-      <svg lucidePackage size="22"></svg>
-      <span>Productos</span>
-      <strong>{{ resumen.totalProductos }}</strong>
-    </article>
-    <article>
-      <svg lucideUsers size="22"></svg>
-      <span>Clientes</span>
-      <strong>{{ resumen.totalClientes }}</strong>
-    </article>
-    <article>
-      <svg lucideLayoutDashboard size="22"></svg>
-      <span>Venta total</span>
-      <strong>{{ resumen.ventaTotal | currency: 'CLP':'symbol-narrow':'1.0-0' }}</strong>
-    </article>
-  </section>
-
-  <p class="alert" *ngIf="error">{{ error }}</p>
-
-  <section class="content-grid">
-    <div class="panel wide">
-      <div class="panel-title">
-        <h2>Pedidos recientes</h2>
-        <span>{{ pedidos.length }} registros</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Cliente</th>
-              <th>Producto</th>
-              <th>Cantidad</th>
-              <th>Total</th>
-              <th>Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let pedido of pedidos">
-              <td>#{{ pedido.id }}</td>
-              <td>{{ obtenerCliente(pedido.clienteId) }}</td>
-              <td>{{ obtenerProducto(pedido.productoId) }}</td>
-              <td>{{ pedido.cantidad }}</td>
-              <td>{{ pedido.total | currency: 'CLP':'symbol-narrow':'1.0-0' }}</td>
-              <td><span class="status">{{ pedido.estado }}</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="catalog-grid">
-    <div class="panel">
-      <div class="panel-title">
-        <h2>Productos</h2>
-        <span>Catalogo</span>
-      </div>
-      <ul class="list">
-        <li *ngFor="let producto of productos">
-          <div>
-            <strong>{{ producto.nombre }}</strong>
-            <small>{{ producto.categoria }}</small>
-          </div>
-          <span>{{ producto.precio | currency: 'CLP':'symbol-narrow':'1.0-0' }}</span>
+  <dl class="metrics">
+    <div><svg lucideShoppingBag size="20" aria-hidden="true"></svg><dt>Registros recientes</dt><dd>{{ pedidos?.length ?? '—' }}</dd></div>
+    <div><svg lucideWallet size="20" aria-hidden="true"></svg><dt>Monto registrado</dt><dd>{{ pedidos ? (totalReciente | currency:'CLP':'symbol-narrow':'1.0-0') : '—' }}</dd></div>
+    <div><svg lucidePackage size="20" aria-hidden="true"></svg><dt>Productos con stock</dt><dd>{{ productos ? disponibles.length : '—' }}</dd></div>
+  </dl>
+  <div class="sections">
+    <section aria-labelledby="recientes">
+      <div class="section-header"><h2 id="recientes">Pedidos recientes</h2><a routerLink="/app/cuenta">Ver historial <svg lucideArrowRight size="15" aria-hidden="true"></svg></a></div>
+      <p *ngIf="errorPedidos" class="message error" role="alert">No pudimos actualizar tus pedidos.</p>
+      <div class="skeleton" *ngIf="cargando && !pedidos" aria-hidden="true"></div>
+      <p class="message" *ngIf="pedidos?.length === 0">Todavía no tienes pedidos registrados.</p>
+      <app-pedido-history *ngIf="recientes.length" [pedidos]="recientes" [productos]="productos ?? []" />
+    </section>
+    <section aria-labelledby="catalogo">
+      <div class="section-header"><h2 id="catalogo">Catálogo</h2><a routerLink="/app/productos">Ver productos <svg lucideArrowRight size="15" aria-hidden="true"></svg></a></div>
+      <p *ngIf="errorCatalogo" class="message error" role="alert">No pudimos actualizar el catálogo.</p>
+      <div class="skeleton" *ngIf="cargando && !productos" aria-hidden="true"></div>
+      <p class="message" *ngIf="productos && !disponibles.length">No hay productos disponibles.</p>
+      <ul class="catalog" *ngIf="disponibles.length">
+        <li *ngFor="let producto of disponibles | slice:0:5">
+          <div><strong>{{ producto.nombre }}</strong><small>{{ producto.categoria }} · {{ producto.stock }} en stock</small></div>
+          <span>{{ producto.precio | currency:'CLP':'symbol-narrow':'1.0-0' }}</span>
         </li>
       </ul>
-    </div>
-
-    <div class="panel">
-      <div class="panel-title">
-        <h2>Clientes</h2>
-        <span>Base comercial</span>
-      </div>
-      <ul class="list">
-        <li *ngFor="let cliente of clientes">
-          <div>
-            <strong>{{ cliente.nombre }}</strong>
-            <small>{{ cliente.email }}</small>
-          </div>
-          <span>{{ cliente.segmento }}</span>
-        </li>
-      </ul>
-    </div>
-  </section>
+    </section>
+  </div>
 </main>

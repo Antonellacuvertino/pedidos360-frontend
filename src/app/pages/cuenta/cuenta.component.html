@@ -1,15 +1,32 @@
 <main class="cuenta-page">
   <header class="page-header">
     <div>
-      <span class="section-label">OAuth 2.0 / OpenID Connect</span>
       <h1>Mi cuenta</h1>
-      <p>Datos recibidos desde Microsoft Entra ID y token usado para consumir el API Gateway.</p>
+      <p>{{ cuenta?.name || cuenta?.username }}</p>
     </div>
-    <button type="button" class="ghost" (click)="cargarToken()">
+  </header>
+
+  <section class="orders" aria-labelledby="mis-pedidos" [attr.aria-busy]="cargandoPedidos">
+    <div class="panel-title">
+      <div><h2 id="mis-pedidos">Mis pedidos</h2><small *ngIf="pedidos?.length">Últimos {{ pedidos?.length }} registros</small></div>
+      <button type="button" class="ghost refresh-orders" [disabled]="cargandoPedidos" (click)="cargarPedidos()" aria-label="Actualizar pedidos" title="Actualizar pedidos">
+        <svg lucideRefreshCw size="18" aria-hidden="true"></svg>
+      </button>
+    </div>
+    <p class="order-error" role="alert" *ngIf="errorPedidos">No pudimos consultar tu historial. Intenta actualizar.</p>
+    <div class="orders-placeholder" *ngIf="cargandoPedidos && !pedidos" aria-hidden="true"></div>
+    <div class="order-empty" *ngIf="pedidos?.length === 0">
+      <p>Todavía no tienes pedidos registrados.</p><a routerLink="/app/productos">Ver productos</a>
+    </div>
+    <app-pedido-history *ngIf="pedidos?.length" [pedidos]="pedidos ?? []" [productos]="productos" />
+  </section>
+
+  <details class="access">
+    <summary>Acceso y pruebas de API</summary>
+    <button type="button" class="ghost renew" (click)="cargarToken()">
       <svg lucideRefreshCw size="18"></svg>
       Renovar token
     </button>
-  </header>
 
   <p class="alert" *ngIf="error">{{ error }}</p>
   <p class="success" *ngIf="copiado">Token copiado para usar en Postman.</p>
@@ -100,4 +117,5 @@
 
     <pre *ngIf="apiResponse">{{ apiResponse | json }}</pre>
   </section>
+  </details>
 </main>

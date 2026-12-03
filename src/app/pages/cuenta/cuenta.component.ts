@@ -1,17 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { AccountInfo } from '@azure/msal-browser';
 import { LucideCopy, LucideRefreshCw, LucideSend, LucideShieldCheck, LucideUsers } from '@lucide/angular';
+import { catchError, finalize, forkJoin, of, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApiDemoResponse, Pedidos360ApiService } from '../../services/pedidos360-api.service';
+import { ApiDemoResponse, Pedido, Pedidos360ApiService, Producto } from '../../services/pedidos360-api.service';
+import { PedidoHistoryComponent } from '../../shared/pedido-history.component';
 
 type TokenClaims = Record<string, unknown>;
 
 @Component({
   selector: 'app-cuenta',
   standalone: true,
-  imports: [CommonModule, LucideCopy, LucideRefreshCw, LucideSend, LucideShieldCheck, LucideUsers],
+  imports: [CommonModule, RouterLink, PedidoHistoryComponent, LucideCopy, LucideRefreshCw, LucideSend, LucideShieldCheck, LucideUsers],
   templateUrl: './cuenta.component.html',
   styleUrl: './cuenta.component.css'
 })
@@ -23,6 +27,11 @@ export class CuentaComponent implements OnInit {
   error = '';
   copiado = false;
   probando = false;
+  pedidos: Pedido[] | null = null;
+  productos: Producto[] = [];
+  cargandoPedidos = false;
+  errorPedidos = false;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly msalService: MsalService,
@@ -31,7 +40,21 @@ export class CuentaComponent implements OnInit {
 
   ngOnInit(): void {
     this.cuenta = this.obtenerCuenta();
+    this.cargarPedidos();
     this.cargarToken();
+  }
+
+  cargarPedidos(): void {
+    if (this.cargandoPedidos) return;
+    this.cargandoPedidos = true;
+    this.errorPedidos = false;
+    forkJoin({
+      pedidos: this.api.listarMisPedidos().pipe(timeout(15000)),
+      productos: this.api.listarProductos().pipe(timeout(15000), catchError(() => of(this.productos)))
+    }).pipe(finalize(() => this.cargandoPedidos = false), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ pedidos, productos }) => { this.pedidos = pedidos; this.productos = productos; },
+      error: () => this.errorPedidos = true
+    });
   }
 
   cargarToken(): void {
@@ -45,7 +68,7 @@ export class CuentaComponent implements OnInit {
     this.msalService.acquireTokenSilent({
       account,
       scopes: environment.azure.apiScopes
-    }).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.accessToken = result.accessToken;
         this.claims = this.decodificarJwt(result.accessToken);
@@ -128,7 +151,7 @@ export class CuentaComponent implements OnInit {
     this.apiResponse = undefined;
     this.error = '';
 
-    request().subscribe({
+    request().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         this.apiResponse = response;
         this.probando = false;

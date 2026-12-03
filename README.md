@@ -5,6 +5,7 @@ Aplicación Angular para consultar productos, agregar artículos al carrito y si
 - [Gateway del frontend](https://tth2b9rzhi.execute-api.us-east-1.amazonaws.com)
 - [Gateway del backend, prueba pública](https://l9xrwlo874.execute-api.us-east-1.amazonaws.com/api/v1/public)
 - En el carrito, **Webpay de prueba** abre el formulario oficial de Transbank sin cobro real. **Pago simulado** conserva la prueba antifraude del proyecto.
+- El dashboard muestra pedidos recientes, monto registrado y productos con stock. El historial de la cuenta se obtiene desde la API; en **Mi cuenta → Acceso y pruebas de API** se mantienen las pruebas con el token.
 - [Backend](https://github.com/Antonellacuvertino/pedidos360-backend)
 - [Informe EP6](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/INFORME_EP6.md)
 - [Guía de presentación y Postman](https://github.com/Antonellacuvertino/pedidos360-backend/blob/main/docs/PRESENTACION_EP6.md)

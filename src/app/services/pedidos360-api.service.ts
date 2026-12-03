@@ -160,6 +160,10 @@ export class Pedidos360ApiService {
     return this.http.get<Pedido[]>(`${this.apiUrl}/pedidos`);
   }
 
+  listarMisPedidos(): Observable<Pedido[]> {
+    return this.http.get<Pedido[]>(`${this.apiUrl}/pedidos/mios`);
+  }
+
   crearPedido(request: NuevoPedido): Observable<PedidoAceptado> {
     return this.http.post<PedidoAceptado>(`${this.apiUrl}/pedidos`, request);
   }

@@ -1,80 +1,51 @@
-import { CommonModule, CurrencyPipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, forkJoin, timeout } from 'rxjs';
-import {
-  LucideLayoutDashboard,
-  LucidePackage,
-  LucideRefreshCw,
-  LucideShoppingCart,
-  LucideUsers
-} from '@lucide/angular';
-import {
-  Cliente,
-  Pedido,
-  Pedidos360ApiService,
-  Producto,
-  Resumen
-} from '../../services/pedidos360-api.service';
+import { RouterLink } from '@angular/router';
+import { LucideArrowRight, LucidePackage, LucideRefreshCw, LucideShoppingBag, LucideWallet } from '@lucide/angular';
+import { catchError, finalize, forkJoin, of, timeout } from 'rxjs';
+import { Pedido, Pedidos360ApiService, Producto } from '../../services/pedidos360-api.service';
+import { PedidoHistoryComponent } from '../../shared/pedido-history.component';
 
 @Component({
-  selector: 'app-dashboard',
-  standalone: true,
-  imports: [
-    CommonModule,
-    CurrencyPipe,
-    LucideLayoutDashboard,
-    LucidePackage,
-    LucideRefreshCw,
-    LucideShoppingCart,
-    LucideUsers
-  ],
-  templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.css'
+  selector: 'app-dashboard', standalone: true,
+  imports: [CommonModule, RouterLink, PedidoHistoryComponent, LucideArrowRight, LucidePackage,
+    LucideRefreshCw, LucideShoppingBag, LucideWallet],
+  templateUrl: './dashboard.component.html', styleUrl: './dashboard.component.css'
 })
 export class DashboardComponent implements OnInit {
-  resumen?: Resumen;
-  productos: Producto[] = [];
-  clientes: Cliente[] = [];
-  pedidos: Pedido[] = [];
+  productos: Producto[] | null = null;
+  pedidos: Pedido[] | null = null;
+  recientes: Pedido[] = [];
+  disponibles: Producto[] = [];
+  totalReciente = 0;
   cargando = false;
-  error = '';
+  errorPedidos = false;
+  errorCatalogo = false;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(private readonly api: Pedidos360ApiService) {}
 
-  ngOnInit(): void {
-    this.cargarDatos();
-  }
+  ngOnInit(): void { this.cargarDatos(); }
 
   cargarDatos(): void {
     if (this.cargando) return;
     this.cargando = true;
-    this.error = '';
-
     forkJoin({
-      resumen: this.api.obtenerResumen(),
-      productos: this.api.listarProductos(),
-      clientes: this.api.listarClientes(),
-      pedidos: this.api.listarPedidos()
-    }).pipe(timeout(20000), finalize(() => this.cargando = false), takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ resumen, productos, clientes, pedidos }) => {
-        this.resumen = resumen;
+      productos: this.api.listarProductos().pipe(timeout(15000), catchError(() => of(null))),
+      pedidos: this.api.listarMisPedidos().pipe(timeout(15000), catchError(() => of(null)))
+    }).pipe(finalize(() => this.cargando = false), takeUntilDestroyed(this.destroyRef)).subscribe(({ productos, pedidos }) => {
+      this.errorPedidos = pedidos === null;
+      this.errorCatalogo = productos === null;
+      if (productos) {
         this.productos = productos;
-        this.clientes = clientes;
+        this.disponibles = productos.filter(producto => producto.stock > 0);
+      }
+      if (pedidos) {
         this.pedidos = pedidos;
-      },
-      error: () => {
-        this.error = 'No pudimos actualizar el resumen. Intenta nuevamente.';
+        this.recientes = pedidos.slice(0, 6);
+        this.totalReciente = pedidos.reduce((total, pedido) => pedido.estado === 'CANCELADO' ? total : total + pedido.total, 0);
       }
     });
-  }
-
-  obtenerProducto(productoId: number): string {
-    return this.productos.find((producto) => producto.id === productoId)?.nombre ?? `Producto ${productoId}`;
-  }
-
-  obtenerCliente(clienteId: number): string {
-    return this.clientes.find((cliente) => cliente.id === clienteId)?.nombre ?? `Cliente ${clienteId}`;
   }
 }

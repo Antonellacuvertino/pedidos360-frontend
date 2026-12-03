@@ -12,6 +12,20 @@
   margin-right: auto;
 }
 
+.orders, .access { max-width: 1180px; margin: 0 auto 22px; }
+.orders { padding: 16px 0; border-top: 2px solid #c8d7d9; }
+.orders small, .order-empty { color: #4d616d; }
+.order-error { color: #912e2e; }
+.order-empty { display: flex; gap: 10px 16px; flex-wrap: wrap; align-items: center; }
+.order-empty a { color: #16614b; font-weight: 750; }
+.order-empty a:hover { text-decoration: underline; }
+.orders-placeholder { height: 75px; width: 72%; background: repeating-linear-gradient(#dce5e7 0 12px, transparent 12px 28px); }
+.refresh-orders { flex: 0 0 42px; width: 42px; height: 42px; padding: 0; justify-content: center; }
+.refresh-orders:disabled { opacity: .55; cursor: wait; }
+.access { border-top: 1px solid #c8d7d9; }
+.access summary { cursor: pointer; font-weight: 750; padding: 14px 0; }
+.renew { margin-bottom: 12px; }
+
 .page-header {
   margin-bottom: 22px;
   display: flex;

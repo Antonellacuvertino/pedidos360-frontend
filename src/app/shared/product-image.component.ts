@@ -1,15 +1,23 @@
 import { Component, input } from '@angular/core';
-import { LucidePackage } from '@lucide/angular';
+import { LucideBackpack, LucideCamera, LucideHardDrive, LucideHeadphones, LucideKeyboard, LucidePackage, LucideUsb } from '@lucide/angular';
 
 @Component({
   selector: 'app-product-image',
   standalone: true,
-  imports: [LucidePackage],
+  imports: [LucideBackpack, LucideCamera, LucideHardDrive, LucideHeadphones, LucideKeyboard, LucidePackage, LucideUsb],
   template: `
     @if (image(); as src) {
       <img [src]="src" alt="" width="432" height="440" loading="lazy">
     } @else {
-      <svg lucidePackage size="24" aria-hidden="true"></svg>
+      @switch (type()) {
+        @case ('teclado') { <svg lucideKeyboard size="26" aria-hidden="true"></svg> }
+        @case ('audifonos') { <svg lucideHeadphones size="26" aria-hidden="true"></svg> }
+        @case ('ssd') { <svg lucideHardDrive size="26" aria-hidden="true"></svg> }
+        @case ('hub') { <svg lucideUsb size="26" aria-hidden="true"></svg> }
+        @case ('webcam') { <svg lucideCamera size="26" aria-hidden="true"></svg> }
+        @case ('mochila') { <svg lucideBackpack size="26" aria-hidden="true"></svg> }
+        @default { <svg lucidePackage size="24" aria-hidden="true"></svg> }
+      }
     }
   `,
   styles: `
@@ -29,11 +37,11 @@ import { LucidePackage } from '@lucide/angular';
 export class ProductImageComponent {
   readonly name = input.required<string>();
 
+  type(): string { return this.name().trim().toLowerCase().split(/\s+/, 1)[0]; }
+
   image(): string | null {
-    const name = this.name();
-    if (/\bnotebook\b/i.test(name)) return 'assets/catalogo/notebook.jpg';
-    if (/\bmonitor\b/i.test(name)) return 'assets/catalogo/monitor.jpg';
-    if (/\bmouse\b/i.test(name)) return 'assets/catalogo/mouse.jpg';
+    const type = this.type();
+    if (type === 'notebook' || type === 'monitor' || type === 'mouse') return `assets/catalogo/${type}.jpg`;
     return null;
   }
 }
