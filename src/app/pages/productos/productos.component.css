@@ -88,6 +88,11 @@ h1 {
 }
 
 .detail {
+  display: grid;
+  grid-template-columns: minmax(60px, 112px) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  overflow-wrap: anywhere;
   align-self: start;
   padding: 18px;
   border: 1px solid #d8e0e6;

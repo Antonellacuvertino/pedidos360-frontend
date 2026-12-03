@@ -1,23 +1,19 @@
-import { Component, input } from '@angular/core';
-import { LucideBackpack, LucideCamera, LucideHardDrive, LucideHeadphones, LucideKeyboard, LucidePackage, LucideUsb } from '@lucide/angular';
+import { Component, computed, input, signal } from '@angular/core';
+import { LucidePackage } from '@lucide/angular';
+
+const CATALOG_IMAGES = new Set([
+  'notebook', 'monitor', 'mouse', 'teclado', 'audifonos', 'ssd', 'hub', 'webcam', 'mochila'
+]);
 
 @Component({
   selector: 'app-product-image',
   standalone: true,
-  imports: [LucideBackpack, LucideCamera, LucideHardDrive, LucideHeadphones, LucideKeyboard, LucidePackage, LucideUsb],
+  imports: [LucidePackage],
   template: `
     @if (image(); as src) {
-      <img [src]="src" alt="" width="432" height="440" loading="lazy">
+      <img [src]="src" alt="" width="640" height="640" loading="lazy" decoding="async" (error)="onImageError(src)">
     } @else {
-      @switch (type()) {
-        @case ('teclado') { <svg lucideKeyboard size="26" aria-hidden="true"></svg> }
-        @case ('audifonos') { <svg lucideHeadphones size="26" aria-hidden="true"></svg> }
-        @case ('ssd') { <svg lucideHardDrive size="26" aria-hidden="true"></svg> }
-        @case ('hub') { <svg lucideUsb size="26" aria-hidden="true"></svg> }
-        @case ('webcam') { <svg lucideCamera size="26" aria-hidden="true"></svg> }
-        @case ('mochila') { <svg lucideBackpack size="26" aria-hidden="true"></svg> }
-        @default { <svg lucidePackage size="24" aria-hidden="true"></svg> }
-      }
+      <svg lucidePackage size="24" aria-hidden="true"></svg>
     }
   `,
   styles: `
@@ -36,12 +32,15 @@ import { LucideBackpack, LucideCamera, LucideHardDrive, LucideHeadphones, Lucide
 })
 export class ProductImageComponent {
   readonly name = input.required<string>();
+  private readonly unavailableImage = signal<string | null>(null);
 
-  type(): string { return this.name().trim().toLowerCase().split(/\s+/, 1)[0]; }
+  readonly image = computed(() => {
+    const type = this.name().trim().toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').split(/\s+/, 1)[0];
+    if (!CATALOG_IMAGES.has(type)) return null;
+    const src = `assets/catalogo/${type}.jpg`;
+    return this.unavailableImage() === src ? null : src;
+  });
 
-  image(): string | null {
-    const type = this.type();
-    if (type === 'notebook' || type === 'monitor' || type === 'mouse') return `assets/catalogo/${type}.jpg`;
-    return null;
-  }
+  onImageError(src: string): void { this.unavailableImage.set(src); }
 }
